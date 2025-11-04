@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jigsaw Puzzle Maker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        
+        .upload-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.5);
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .upload-area:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .upload-icon {
+            font-size: 50px;
+            margin-bottom: 15px;
+        }
+        
+        .file-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+        
+        .difficulty-section {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        .difficulty-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        
+        .difficulty-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-3px);
+        }
+        
+        .difficulty-btn.active {
+            background: rgba(255, 255, 255, 0.9);
+            color: #2575fc;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .game-section {
+            display: none;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .timer {
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+        
+        .game-area {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .puzzle-container {
+            width: 600px;
+            height: 400px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .pieces-container {
+            width: 300px;
+            height: 400px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .puzzle-piece {
+            position: absolute;
+            cursor: move;
+            user-select: none;
+            border-radius: 5px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            z-index: 1;
+        }
+        
+        .puzzle-piece:hover {
+            transform: scale(1.05);
+            z-index: 10;
+        }
+        
+        .puzzle-piece.dragging {
+            z-index: 100;
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+        }
+        
+        .puzzle-piece.correct {
+            box-shadow: 0 0 0 3px #4ade80, 0 0 20px rgba(74, 222, 128, 0.5);
+        }
+        
+        .puzzle-piece.incorrect {
+            box-shadow: 0 0 0 3px #f87171;
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        .puzzle-piece.snapping {
+            animation: snapPulse 0.5s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        @keyframes snapPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            background: rgba(255, 255, 255, 0.9);
+            color: #2575fc;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:hover {
+            background: white;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .btn-check {
+            background: #4ade80;
+            color: white;
+        }
+        
+        .btn-check:hover {
+            background: #22c55e;
+        }
+        
+        .completion-message {
+            display: none;
+            text-align: center;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #2575fc;
+            border-radius: 15px;
+            margin-top: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .completion-message h2 {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+        
+        .completion-message p {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+        }
+        
+        .check-result {
+            display: none;
+            text-align: center;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+        
+        .check-result.correct {
+            background: rgba(74, 222, 128, 0.2);
+            border: 2px solid #4ade80;
+        }
+        
+        .check-result.incorrect {
+            background: rgba(248, 113, 113, 0.2);
+            border: 2px solid #f87171;
+        }
+        
+        .hint-overlay {
+            position: absolute;
+            pointer-events: none;
+            z-index: 5;
+        }
+        
+        .snap-zone {
+            position: absolute;
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            pointer-events: none;
+            z-index: 2;
+            transition: all 0.3s ease;
+        }
+        
+        .snap-zone.active {
+            border-color: rgba(74, 222, 128, 0.7);
+            background: rgba(74, 222, 128, 0.1);
+            box-shadow: 0 0 15px rgba(74, 222, 128, 0.3);
+        }
+        
+        @media (max-width: 1000px) {
+            .game-area {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .puzzle-container, .pieces-container {
+                width: 100%;
+                max-width: 600px;
+            }
+            
+            .pieces-container {
+                height: 200px;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .difficulty-btn {
+                padding: 10px 15px;
+                font-size: 0.9rem;
+            }
+            
+            .puzzle-container, .pieces-container {
+                height: 300px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                width: 100%;
+                max-width: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Jigsaw Puzzle Maker</h1>
+            <p class="subtitle">Upload an image, choose difficulty, and solve the puzzle!</p>
+        </header>
+        
+        <div class="app-container">
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <h3>Click to Upload Image</h3>
+                    <p>or drag and drop your image here</p>
+                    <input type="file" id="imageUpload" class="file-input" accept="image/*">
+                </div>
+                
+                <div class="preview-container" id="previewContainer" style="display: none; text-align: center; margin-bottom: 20px;">
+                    <img id="imagePreview" style="max-width: 300px; max-height: 200px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.3);">
+                    <p style="margin-top: 10px;">Image loaded successfully! Select difficulty and click Start Puzzle.</p>
+                </div>
+                
+                <div class="difficulty-section">
+                    <button class="difficulty-btn" data-pieces="5">Easy (5 pieces)</button>
+                    <button class="difficulty-btn" data-pieces="20">Medium (20 pieces)</button>
+                    <button class="difficulty-btn" data-pieces="40">Hard (40 pieces)</button>
+                    <button class="difficulty-btn" data-pieces="80">Expert (80 pieces)</button>
+                    <button class="difficulty-btn" data-pieces="100">Master (100 pieces)</button>
+                </div>
+                
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn" id="startBtn" disabled>Start Puzzle</button>
+                </div>
+            </div>
+            
+            <div class="game-section" id="gameSection">
+                <div class="game-header">
+                    <h2>Complete the Puzzle!</h2>
+                    <div class="timer">Time: <span id="timer">00:00</span></div>
+                </div>
+                
+                <div class="game-area">
+                    <div class="puzzle-container" id="puzzleContainer"></div>
+                    <div class="pieces-container" id="piecesContainer"></div>
+                </div>
+                
+                <div class="check-result" id="checkResult"></div>
+                
+                <div class="controls">
+                    <button class="btn" id="checkBtn">Check Solution</button>
+                    <button class="btn" id="hintBtn">Show Hint</button>
+                    <button class="btn" id="resetBtn">Reset Puzzle</button>
+                    <button class="btn" id="newGameBtn">New Game</button>
+                </div>
+                
+                <div class="completion-message" id="completionMessage">
+                    <h2>Puzzle Completed!</h2>
+                    <p>Congratulations! You solved the puzzle in <span id="completionTime">00:00</span></p>
+                    <button class="btn" id="playAgainBtn">Play Again</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const uploadSection = document.getElementById('uploadSection');
+        const gameSection = document.getElementById('gameSection');
+        const uploadArea = document.getElementById('uploadArea');
+        const imageUpload = document.getElementById('imageUpload');
+        const imagePreview = document.getElementById('imagePreview');
+        const previewContainer = document.getElementById('previewContainer');
+        const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+        const startBtn = document.getElementById('startBtn');
+        const puzzleContainer = document.getElementById('puzzleContainer');
+        const piecesContainer = document.getElementById('piecesContainer');
+        const checkBtn = document.getElementById('checkBtn');
+        const checkResult = document.getElementById('checkResult');
+        const hintBtn = document.getElementById('hintBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const newGameBtn = document.getElementById('newGameBtn');
+        const timerElement = document.getElementById('timer');
+        const completionMessage = document.getElementById('completionMessage');
+        const completionTime = document.getElementById('completionTime');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+
+        // Game state
+        let selectedImage = null;
+        let selectedDifficulty = null;
+        let pieces = [];
+        let placedPieces = 0;
+        let totalPieces = 0;
+        let startTime = null;
+        let timerInterval = null;
+        let isHintActive = false;
+        let isGameComplete = false;
+        let activePiece = null;
+        let snapZones = [];
+
+        // Initialize event listeners
+        function initializeEventListeners() {
+            // Upload area click
+            uploadArea.addEventListener('click', () => {
+                imageUpload.click();
+            });
+
+            // Drag and drop events
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.style.background = 'rgba(255, 255, 255, 0.2)';
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.style.background = '';
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.style.background = '';
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    handleImageUpload(e.dataTransfer.files[0]);
+                }
+            });
+            
+            // File input change
+            imageUpload.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleImageUpload(e.target.files[0]);
+                }
+            });
+            
+            // Difficulty buttons
+            difficultyBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    difficultyBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    selectedDifficulty = parseInt(btn.dataset.pieces);
+                    startBtn.disabled = !selectedImage;
+                });
+            });
+            
+            // Game controls
+            startBtn.addEventListener('click', startGame);
+            checkBtn.addEventListener('click', checkSolution);
+            hintBtn.addEventListener('click', toggleHint);
+            resetBtn.addEventListener('click', resetPuzzle);
+            newGameBtn.addEventListener('click', newGame);
+            playAgainBtn.addEventListener('click', newGame);
+        }
+
+        // Functions
+        function handleImageUpload(file) {
+            if (!file.type.match('image.*')) {
+                alert('Please upload an image file (JPEG, PNG, GIF, etc.)');
+                return;
+            }
+            
+            const reader = new FileReader();
+            
+            reader.onload = (e) => {
+                selectedImage = new Image();
+                
+                selectedImage.onload = () => {
+                    imagePreview.src = e.target.result;
+                    previewContainer.style.display = 'block';
+                    startBtn.disabled = !selectedDifficulty;
+                    
+                    // Update upload area to show success
+                    uploadArea.innerHTML = `
+                        <div class="upload-icon">✅</div>
+                        <h3>Image Uploaded Successfully!</h3>
+                        <p>Click to choose a different image</p>
+                        <input type="file" id="imageUpload" class="file-input" accept="image/*">
+                    `;
+                    
+                    // Re-attach event listener to the new file input
+                    document.getElementById('imageUpload').addEventListener('change', (e) => {
+                        if (e.target.files && e.target.files[0]) {
+                            handleImageUpload(e.target.files[0]);
+                        }
+                    });
+                };
+                
+                selectedImage.onerror = () => {
+                    alert('Error loading image. Please try a different image file.');
+                };
+                
+                selectedImage.src = e.target.result;
+            };
+            
+            reader.onerror = () => {
+                alert('Error reading file. Please try again.');
+            };
+            
+            reader.readAsDataURL(file);
+        }
+
+        function startGame() {
+            if (!selectedImage || !selectedDifficulty) {
+                alert('Please upload an image and select a difficulty level first!');
+                return;
+            }
+            
+            uploadSection.style.display = 'none';
+            gameSection.style.display = 'block';
+            
+            createPuzzle();
+            startTimer();
+        }
+
+        function createPuzzle() {
+            // Clear containers
+            puzzleContainer.innerHTML = '';
+            piecesContainer.innerHTML = '';
+            pieces = [];
+            placedPieces = 0;
+            totalPieces = selectedDifficulty;
+            isGameComplete = false;
+            snapZones = [];
+            
+            const containerWidth = puzzleContainer.offsetWidth;
+            const containerHeight = puzzleContainer.offsetHeight;
+            
+            // Special case for 5 pieces - split horizontally
+            if (selectedDifficulty === 5) {
+                createHorizontalPieces(containerWidth, containerHeight);
+            } else {
+                createGridPieces(containerWidth, containerHeight);
+            }
+            
+            // Create snap zones
+            createSnapZones();
+        }
+
+        function createHorizontalPieces(containerWidth, containerHeight) {
+            const pieceHeight = containerHeight / 5;
+            
+            // Create 5 horizontal pieces
+            for (let i = 0; i < 5; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'puzzle-piece';
+                piece.dataset.index = i;
+                
+                // Set background image to show the correct horizontal portion
+                piece.style.backgroundImage = `url(${selectedImage.src})`;
+                piece.style.backgroundSize = `${containerWidth}px ${containerHeight}px`;
+                piece.style.backgroundPosition = `0px -${i * pieceHeight}px`;
+                piece.style.width = `${containerWidth}px`;
+                piece.style.height = `${pieceHeight}px`;
+                
+                // Set initial random position in pieces container
+                const maxX = piecesContainer.offsetWidth - containerWidth - 20;
+                const maxY = piecesContainer.offsetHeight - pieceHeight - 20;
+                
+                const randomX = Math.random() * Math.max(10, maxX);
+                const randomY = Math.random() * Math.max(10, maxY);
+                
+                piece.style.left = `${randomX}px`;
+                piece.style.top = `${randomY}px`;
+                
+                // Add drag functionality
+                makeDraggable(piece);
+                
+                pieces.push({
+                    element: piece,
+                    correctX: 0,
+                    correctY: i * pieceHeight,
+                    isPlaced: false
+                });
+                
+                piecesContainer.appendChild(piece);
+            }
+        }
+
+        function createGridPieces(containerWidth, containerHeight) {
+            // Calculate grid dimensions with equal pieces per row
+            const grid = calculateGridDimensions(totalPieces, containerWidth, containerHeight);
+            const cols = grid.cols;
+            const rows = grid.rows;
+            
+            const pieceWidth = containerWidth / cols;
+            const pieceHeight = containerHeight / rows;
+            
+            // Create pieces
+            for (let i = 0; i < totalPieces; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'puzzle-piece';
+                piece.dataset.index = i;
+                
+                // Calculate position in the grid
+                const col = i % cols;
+                const row = Math.floor(i / cols);
+                
+                // Set background image to show the correct portion
+                piece.style.backgroundImage = `url(${selectedImage.src})`;
+                piece.style.backgroundSize = `${containerWidth}px ${containerHeight}px`;
+                piece.style.backgroundPosition = `-${col * pieceWidth}px -${row * pieceHeight}px`;
+                piece.style.width = `${pieceWidth}px`;
+                piece.style.height = `${pieceHeight}px`;
+                
+                // Set initial random position in pieces container
+                const maxX = piecesContainer.offsetWidth - pieceWidth - 20;
+                const maxY = piecesContainer.offsetHeight - pieceHeight - 20;
+                
+                const randomX = Math.random() * Math.max(10, maxX);
+                const randomY = Math.random() * Math.max(10, maxY);
+                
+                piece.style.left = `${randomX}px`;
+                piece.style.top = `${randomY}px`;
+                
+                // Add drag functionality
+                makeDraggable(piece);
+                
+                pieces.push({
+                    element: piece,
+                    correctX: col * pieceWidth,
+                    correctY: row * pieceHeight,
+                    isPlaced: false
+                });
+                
+                piecesContainer.appendChild(piece);
+            }
+        }
+
+        function createSnapZones() {
+            // Clear existing snap zones
+            snapZones.forEach(zone => zone.remove());
+            snapZones = [];
+            
+            // Create snap zones for each piece position
+            pieces.forEach(pieceData => {
+                const zone = document.createElement('div');
+                zone.className = 'snap-zone';
+                zone.style.left = `${pieceData.correctX}px`;
+                zone.style.top = `${pieceData.correctY}px`;
+                zone.style.width = `${pieceData.element.offsetWidth}px`;
+                zone.style.height = `${pieceData.element.offsetHeight}px`;
+                zone.dataset.index = pieceData.element.dataset.index;
+                
+                puzzleContainer.appendChild(zone);
+                snapZones.push(zone);
+            });
+        }
+
+        function calculateGridDimensions(totalPieces, containerWidth, containerHeight) {
+            // Find factors that create the most square-like grid
+            let bestCols = 1;
+            let bestRows = totalPieces;
+            let bestAspectRatioDiff = Math.abs((containerWidth / bestCols) / (containerHeight / bestRows) - 1);
+            
+            // Try all possible column counts
+            for (let cols = 1; cols <= totalPieces; cols++) {
+                if (totalPieces % cols === 0) {
+                    const rows = totalPieces / cols;
+                    const pieceWidth = containerWidth / cols;
+                    const pieceHeight = containerHeight / rows;
+                    const aspectRatioDiff = Math.abs(pieceWidth / pieceHeight - 1);
+                    
+                    // Prefer grids with more square-like pieces
+                    if (aspectRatioDiff < bestAspectRatioDiff) {
+                        bestAspectRatioDiff = aspectRatioDiff;
+                        bestCols = cols;
+                        bestRows = rows;
+                    }
+                }
+            }
+            
+            return { cols: bestCols, rows: bestRows };
+        }
+
+        function makeDraggable(element) {
+            let offsetX = 0, offsetY = 0;
+            let currentSnapZone = null;
+            let hasSnapped = false;
+            
+            // Remove any existing event listeners
+            element.removeEventListener('mousedown', startDrag);
+            
+            // Add new event listener
+            element.addEventListener('mousedown', startDrag);
+            
+            function startDrag(e) {
+                if (isGameComplete) return;
+                
+                e.preventDefault();
+                e.stopPropagation();
+                
+                activePiece = element;
+                
+                // Calculate the offset between mouse position and piece position
+                const rect = element.getBoundingClientRect();
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+                
+                element.classList.add('dragging');
+                element.style.transition = 'none';
+                
+                // Reset any active snap zone
+                if (currentSnapZone) {
+                    currentSnapZone.classList.remove('active');
+                    currentSnapZone = null;
+                }
+                
+                hasSnapped = false;
+                
+                document.addEventListener('mousemove', drag);
+                document.addEventListener('mouseup', stopDrag);
+            }
+            
+            function drag(e) {
+                if (!activePiece) return;
+                
+                e.preventDefault();
+                e.stopPropagation();
+                
+                // Calculate new position
+                let newX = e.clientX - offsetX;
+                let newY = e.clientY - offsetY;
+                
+                // Get container boundaries
+                const puzzleRect = puzzleContainer.getBoundingClientRect();
+                const piecesRect = piecesContainer.getBoundingClientRect();
+                
+                // Check if piece is over puzzle container
+                const isOverPuzzle = 
+                    e.clientX >= puzzleRect.left && 
+                    e.clientX <= puzzleRect.right &&
+                    e.clientY >= puzzleRect.top && 
+                    e.clientY <= puzzleRect.bottom;
+                
+                if (isOverPuzzle) {
+                    // Move to puzzle container if not already there
+                    if (activePiece.parentElement !== puzzleContainer) {
+                        puzzleContainer.appendChild(activePiece);
+                    }
+                    
+                    // Check for snap zones
+                    const pieceIndex = parseInt(activePiece.dataset.index);
+                    const pieceData = pieces[pieceIndex];
+                    const pieceRect = activePiece.getBoundingClientRect();
+                    
+                    // Calculate piece center
+                    const pieceCenterX = pieceRect.left + pieceRect.width / 2;
+                    const pieceCenterY = pieceRect.top + pieceRect.height / 2;
+                    
+                    // Check if piece is close to its correct position
+                    const correctZone = snapZones[pieceIndex];
+                    const zoneRect = correctZone.getBoundingClientRect();
+                    const zoneCenterX = zoneRect.left + zoneRect.width / 2;
+                    const zoneCenterY = zoneRect.top + zoneRect.height / 2;
+                    
+                    const distance = Math.sqrt(
+                        Math.pow(pieceCenterX - zoneCenterX, 2) + 
+                        Math.pow(pieceCenterY - zoneCenterY, 2)
+                    );
+                    
+                    // Snap threshold (distance in pixels)
+                    const snapThreshold = 50;
+                    
+                    if (distance < snapThreshold && !pieceData.isPlaced) {
+                        // Highlight the snap zone
+                        if (currentSnapZone !== correctZone) {
+                            if (currentSnapZone) {
+                                currentSnapZone.classList.remove('active');
+                            }
+                            correctZone.classList.add('active');
+                            currentSnapZone = correctZone;
+                        }
+                        
+                        // Snap to correct position
+                        activePiece.style.transition = 'all 0.2s ease';
+                        activePiece.style.left = `${pieceData.correctX}px`;
+                        activePiece.style.top = `${pieceData.correctY}px`;
+                        
+                        // Mark as placed
+                        if (!pieceData.isPlaced && !hasSnapped) {
+                            pieceData.isPlaced = true;
+                            placedPieces++;
+                            hasSnapped = true;
+                            activePiece.classList.add('snapping');
+                            setTimeout(() => {
+                                activePiece.classList.remove('snapping');
+                                activePiece.classList.add('correct');
+                            }, 200);
+                        }
+                    } else {
+                        // Remove snap zone highlight
+                        if (currentSnapZone) {
+                            currentSnapZone.classList.remove('active');
+                            currentSnapZone = null;
+                        }
+                        
+                        // Regular dragging
+                        activePiece.style.transition = 'none';
+                        newX = Math.max(puzzleRect.left, Math.min(newX, puzzleRect.right - activePiece.offsetWidth));
+                        newY = Math.max(puzzleRect.top, Math.min(newY, puzzleRect.bottom - activePiece.offsetHeight));
+                        
+                        activePiece.style.left = `${newX - puzzleRect.left}px`;
+                        activePiece.style.top = `${newY - puzzleRect.top}px`;
+                        
+                        // If piece was placed but moved away, unmark it
+                        if (pieceData.isPlaced && !hasSnapped) {
+                            pieceData.isPlaced = false;
+                            placedPieces--;
+                            activePiece.classList.remove('correct');
+                        }
+                    }
+                } else {
+                    // Move to pieces container if not already there
+                    if (activePiece.parentElement !== piecesContainer) {
+                        piecesContainer.appendChild(activePiece);
+                    }
+                    
+                    // Remove snap zone highlight
+                    if (currentSnapZone) {
+                        currentSnapZone.classList.remove('active');
+                        currentSnapZone = null;
+                    }
+                    
+                    // Constrain to pieces container
+                    newX = Math.max(piecesRect.left, Math.min(newX, piecesRect.right - activePiece.offsetWidth));
+                    newY = Math.max(piecesRect.top, Math.min(newY, piecesRect.bottom - activePiece.offsetHeight));
+                    
+                    // Convert to relative coordinates within pieces container
+                    activePiece.style.left = `${newX - piecesRect.left}px`;
+                    activePiece.style.top = `${newY - piecesRect.top}px`;
+                    
+                    // If piece was placed but moved to pieces container, unmark it
+                    const pieceIndex = parseInt(activePiece.dataset.index);
+                    const pieceData = pieces[pieceIndex];
+                    if (pieceData.isPlaced && !hasSnapped) {
+                        pieceData.isPlaced = false;
+                        placedPieces--;
+                        activePiece.classList.remove('correct');
+                    }
+                }
+            }
+            
+            function stopDrag() {
+                if (!activePiece) return;
+                
+                activePiece.classList.remove('dragging');
+                activePiece.style.transition = 'transform 0.2s ease';
+                
+                // Remove snap zone highlight
+                if (currentSnapZone) {
+                    currentSnapZone.classList.remove('active');
+                    currentSnapZone = null;
+                }
+                
+                // Final position check to ensure pieces are marked correctly
+                const pieceIndex = parseInt(activePiece.dataset.index);
+                const pieceData = pieces[pieceIndex];
+                const pieceRect = activePiece.getBoundingClientRect();
+                const puzzleRect = puzzleContainer.getBoundingClientRect();
+                
+                if (activePiece.parentElement === puzzleContainer) {
+                    const relativeX = pieceRect.left - puzzleRect.left;
+                    const relativeY = pieceRect.top - puzzleRect.top;
+                    
+                    // Check if piece is in correct position (within 10px tolerance)
+                    const tolerance = 10;
+                    const isCorrectX = Math.abs(relativeX - pieceData.correctX) < tolerance;
+                    const isCorrectY = Math.abs(relativeY - pieceData.correctY) < tolerance;
+                    
+                    if (isCorrectX && isCorrectY && !pieceData.isPlaced) {
+                        pieceData.isPlaced = true;
+                        placedPieces++;
+                        activePiece.classList.add('correct');
+                    } else if ((!isCorrectX || !isCorrectY) && pieceData.isPlaced) {
+                        pieceData.isPlaced = false;
+                        placedPieces--;
+                        activePiece.classList.remove('correct');
+                    }
+                }
+                
+                document.removeEventListener('mousemove', drag);
+                document.removeEventListener('mouseup', stopDrag);
+                activePiece = null;
+                
+                // Check if puzzle is complete
+                if (placedPieces === totalPieces) {
+                    completePuzzle();
+                }
+            }
+        }
+
+        function checkSolution() {
+            // First, verify all piece positions
+            verifyAllPiecePositions();
+            
+            // Reset previous check result
+            checkResult.style.display = 'none';
+            checkResult.className = 'check-result';
+            
+            let correctCount = 0;
+            
+            // Check each piece
+            pieces.forEach(pieceData => {
+                const piece = pieceData.element;
+                
+                if (pieceData.isPlaced) {
+                    piece.classList.add('correct');
+                    correctCount++;
+                } else {
+                    piece.classList.add('incorrect');
+                }
+            });
+            
+            // Show result
+            checkResult.style.display = 'block';
+            
+            if (correctCount === totalPieces) {
+                checkResult.textContent = 'Congratulations! The puzzle is correctly solved!';
+                checkResult.classList.add('correct');
+                completePuzzle();
+            } else {
+                checkResult.textContent = `${correctCount} out of ${totalPieces} pieces are correctly placed. Keep trying!`;
+                checkResult.classList.add('incorrect');
+                
+                // Auto-hide the message after 5 seconds
+                setTimeout(() => {
+                    checkResult.style.display = 'none';
+                    // Remove visual indicators
+                    pieces.forEach(pieceData => {
+                        pieceData.element.classList.remove('correct', 'incorrect');
+                        // Re-apply correct class for properly placed pieces
+                        if (pieceData.isPlaced) {
+                            pieceData.element.classList.add('correct');
+                        }
+                    });
+                }, 5000);
+            }
+        }
+
+        function verifyAllPiecePositions() {
+            const puzzleRect = puzzleContainer.getBoundingClientRect();
+            
+            pieces.forEach(pieceData => {
+                const piece = pieceData.element;
+                
+                if (piece.parentElement === puzzleContainer) {
+                    const pieceRect = piece.getBoundingClientRect();
+                    const relativeX = pieceRect.left - puzzleRect.left;
+                    const relativeY = pieceRect.top - puzzleRect.top;
+                    
+                    // Check if piece is in correct position (within 10px tolerance)
+                    const tolerance = 10;
+                    const isCorrectX = Math.abs(relativeX - pieceData.correctX) < tolerance;
+                    const isCorrectY = Math.abs(relativeY - pieceData.correctY) < tolerance;
+                    
+                    if (isCorrectX && isCorrectY && !pieceData.isPlaced) {
+                        pieceData.isPlaced = true;
+                        placedPieces++;
+                        piece.classList.add('correct');
+                    } else if ((!isCorrectX || !isCorrectY) && pieceData.isPlaced) {
+                        pieceData.isPlaced = false;
+                        placedPieces--;
+                        piece.classList.remove('correct');
+                    }
+                } else if (pieceData.isPlaced) {
+                    // Piece is in pieces container but marked as placed - fix this
+                    pieceData.isPlaced = false;
+                    placedPieces--;
+                    piece.classList.remove('correct');
+                }
+            });
+        }
+
+        function toggleHint() {
+            isHintActive = !isHintActive;
+            
+            if (isHintActive) {
+                // Show correct positions
+                pieces.forEach(pieceData => {
+                    if (!pieceData.isPlaced) {
+                        const hint = document.createElement('div');
+                        hint.className = 'hint-overlay';
+                        hint.style.position = 'absolute';
+                        hint.style.left = `${pieceData.correctX}px`;
+                        hint.style.top = `${pieceData.correctY}px`;
+                        hint.style.width = `${pieceData.element.offsetWidth}px`;
+                        hint.style.height = `${pieceData.element.offsetHeight}px`;
+                        hint.style.border = '2px dashed rgba(255, 255, 255, 0.7)';
+                        hint.style.pointerEvents = 'none';
+                        puzzleContainer.appendChild(hint);
+                        
+                        pieceData.hintElement = hint;
+                    }
+                });
+                hintBtn.textContent = 'Hide Hint';
+            } else {
+                // Remove hints
+                const hints = document.querySelectorAll('.hint-overlay');
+                hints.forEach(hint => hint.remove());
+                hintBtn.textContent = 'Show Hint';
+            }
+        }
+
+        function resetPuzzle() {
+            // Move all pieces back to pieces container
+            pieces.forEach(pieceData => {
+                pieceData.isPlaced = false;
+                
+                const maxX = piecesContainer.offsetWidth - pieceData.element.offsetWidth - 20;
+                const maxY = piecesContainer.offsetHeight - pieceData.element.offsetHeight - 20;
+                
+                const randomX = Math.random() * Math.max(10, maxX);
+                const randomY = Math.random() * Math.max(10, maxY);
+                
+                pieceData.element.style.left = `${randomX}px`;
+                pieceData.element.style.top = `${randomY}px`;
+                
+                if (pieceData.element.parentElement !== piecesContainer) {
+                    piecesContainer.appendChild(pieceData.element);
+                }
+                
+                // Reset visual styling
+                pieceData.element.style.boxShadow = '0 3px 10px rgba(0, 0, 0, 0.2)';
+                pieceData.element.classList.remove('correct', 'incorrect', 'snapping');
+                
+                // Re-enable dragging by reattaching event listeners
+                makeDraggable(pieceData.element);
+            });
+            
+            placedPieces = 0;
+            isGameComplete = false;
+            
+            // Remove any hints
+            if (isHintActive) {
+                toggleHint();
+            }
+            
+            // Reset snap zones
+            snapZones.forEach(zone => {
+                zone.classList.remove('active');
+                zone.style.display = 'block';
+            });
+            
+            // Hide check result
+            checkResult.style.display = 'none';
+        }
+
+        function startTimer() {
+            startTime = new Date();
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function updateTimer() {
+            const currentTime = new Date();
+            const elapsedTime = new Date(currentTime - startTime);
+            
+            const minutes = elapsedTime.getMinutes().toString().padStart(2, '0');
+            const seconds = elapsedTime.getSeconds().toString().padStart(2, '0');
+            
+            timerElement.textContent = `${minutes}:${seconds}`;
+        }
+
+        function completePuzzle() {
+            isGameComplete = true;
+            clearInterval(timerInterval);
+            completionTime.textContent = timerElement.textContent;
+            completionMessage.style.display = 'block';
+            
+            // Make all pieces non-draggable when puzzle is complete
+            pieces.forEach(pieceData => {
+                pieceData.element.style.cursor = 'default';
+                // Remove event listeners instead of setting onmousedown to null
+                const newElement = pieceData.element.cloneNode(true);
+                pieceData.element.parentNode.replaceChild(newElement, pieceData.element);
+                pieceData.element = newElement;
+            });
+            
+            // Hide snap zones
+            snapZones.forEach(zone => zone.style.display = 'none');
+        }
+
+        function newGame() {
+            // Reset game state
+            clearInterval(timerInterval);
+            completionMessage.style.display = 'none';
+            gameSection.style.display = 'none';
+            uploadSection.style.display = 'block';
+            checkResult.style.display = 'none';
+            
+            // Reset selections
+            selectedDifficulty = null;
+            difficultyBtns.forEach(btn => btn.classList.remove('active'));
+            startBtn.disabled = true;
+            
+            // Remove hints if active
+            if (isHintActive) {
+                toggleHint();
+            }
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeEventListeners();
+        });
+    </script>
+</body>
+</html>

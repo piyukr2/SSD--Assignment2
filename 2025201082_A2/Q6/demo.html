@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Interaction Tracker Demo</title>
+    <style>
+        .interactive {
+            padding: 10px;
+            margin: 5px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            background-color: #f9f9f9;
+        }
+        .interactive:hover {
+            background-color: #e0e0e0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        #output {
+            background: #f5f5f5;
+            padding: 15px;
+            margin-top: 20px;
+            border: 1px solid #ddd;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        button {
+            margin: 5px;
+            padding: 8px 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>User Interaction Tracker Demo</h1>
+        
+        <div>
+            <button class="interactive" id="btn1">Button 1</button>
+            <button class="interactive" id="btn2">Button 2</button>
+            <a href="#section1" class="interactive">Test Link</a>
+            <div class="interactive">Clickable Div</div>
+            <input type="text" placeholder="Focus here to track CSS interactions">
+        </div>
+
+        <form id="demo-form">
+            <h3>Test Form (Prevents Page Reload)</h3>
+            <input type="text" name="username" placeholder="Username">
+            <input type="email" name="email" placeholder="Email">
+            <select name="country">
+                <option value="">Select Country</option>
+                <option value="in">India</option>
+                <option value="us">United States</option>
+                <option value="uk">United Kingdom</option>
+            </select>
+            <button type="submit">Submit Form</button>
+        </form>
+
+        <div>
+            <button onclick="clearData()">Clear Data</button>
+            <button onclick="exportData()">Export Data</button>
+        </div>
+
+        <div id="output">
+            <h3>Captured Events Will Appear Here:</h3>
+            <div id="events"></div>
+        </div>
+    </div>
+
+    <!-- Include the tracker library -->
+    <script src="tracker.js"></script>
+    
+    <script>
+        // Initialize the tracker
+        const tracker = new UserInteractionTracker({
+            trackClicks: true,
+            trackPageViews: true,
+            trackCSSInteractions: true,
+            trackFormSubmissions: true,
+            trackScroll: true
+        });
+
+        // Display events in real-time
+        tracker.onEventCaptured = function(eventType, data) {
+            const eventsDiv = document.getElementById('events');
+            const eventElement = document.createElement('div');
+            eventElement.innerHTML = `
+                <strong>${new Date().toLocaleTimeString()}</strong> - 
+                ${eventType}: ${data.element?.tagName || 'Page View'}
+                ${data.element?.innerText ? `("${data.element.innerText}")` : ''}
+            `;
+            eventElement.style.padding = '5px';
+            eventElement.style.borderBottom = '1px solid #eee';
+            eventsDiv.appendChild(eventElement);
+            
+            // Auto-scroll to bottom
+            eventsDiv.scrollTop = eventsDiv.scrollHeight;
+        };
+
+        function clearData() {
+            tracker.clearData();
+            document.getElementById('events').innerHTML = '';
+            alert('Data cleared!');
+        }
+
+        function exportData() {
+            const jsonData = tracker.exportData();
+            const blob = new Blob([jsonData], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `user-interactions-${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Prevent form submission from reloading the page
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('demo-form');
+            if (form) {
+                form.addEventListener('submit', function(event) {
+                    event.preventDefault(); // This stops the page from reloading
+                    alert('Form submitted! Check the captured events below.');
+                    this.reset(); // Optional: clear the form after submission
+                });
+            }
+        });
+    </script>
+</body>
+</html>

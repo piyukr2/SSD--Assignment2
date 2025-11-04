@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Data Dictionary Tool</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --success: #2ecc71;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card h2 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--light);
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .tab {
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            border-radius: 5px 5px 0 0;
+            margin-right: 5px;
+        }
+        
+        .tab.active {
+            background: white;
+            border-bottom: 1px solid white;
+            margin-bottom: -1px;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 300px;
+            padding: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 14px;
+            resize: vertical;
+        }
+        
+        .btn {
+            display: inline-block;
+            background: var(--secondary);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .btn:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: var(--success);
+        }
+        
+        .btn-danger {
+            background: var(--accent);
+        }
+        
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            margin-top: 1rem;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1rem;
+        }
+        
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: var(--light);
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .diagram-container {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            overflow: auto;
+            background: #f9f9f9;
+            margin-top: 1rem;
+            position: relative;
+        }
+        
+        .table-box {
+            position: absolute;
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            min-width: 200px;
+            cursor: move;
+            z-index: 10;
+        }
+        
+        .table-header {
+            background: var(--primary);
+            color: white;
+            padding: 0.5rem;
+            font-weight: bold;
+            border-radius: 5px 5px 0 0;
+        }
+        
+        .table-columns {
+            padding: 0.5rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .column-row {
+            padding: 0.25rem 0;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .column-name {
+            font-weight: 600;
+        }
+        
+        .column-type {
+            color: #666;
+            font-size: 0.85rem;
+        }
+        
+        .pk {
+            color: var(--success);
+            font-weight: bold;
+        }
+        
+        .fk {
+            color: var(--secondary);
+        }
+        
+        .relationship-line {
+            position: absolute;
+            z-index: 1;
+            pointer-events: none;
+        }
+        
+        .line-path {
+            stroke: #3498db;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        
+        .instructions {
+            background: #e8f4fc;
+            padding: 1.5rem;
+            border-radius: 5px;
+            margin-top: 1rem;
+        }
+        
+        .instructions h3 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+        
+        .instructions ol {
+            margin-left: 1.5rem;
+        }
+        
+        .instructions li {
+            margin-bottom: 0.5rem;
+        }
+        
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+            overflow-x: auto;
+            font-family: monospace;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            padding: 1rem;
+            color: #666;
+            border-top: 1px solid #ddd;
+        }
+        
+        .export-notice {
+            background: #e8f4fc;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 0.9rem;
+        }
+        
+        .export-progress {
+            display: none;
+            background: #d4edda;
+            color: #155724;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            header h1 {
+                font-size: 2rem;
+            }
+            
+            .diagram-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-database"></i> Database Data Dictionary Tool</h1>
+            <p>Generate data dictionary and relationship diagrams from your database schema</p>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="input">Input Schema</div>
+            <div class="tab" data-tab="dictionary">Data Dictionary</div>
+            <div class="tab" data-tab="diagram">Relationship Diagram</div>
+            <div class="tab" data-tab="instructions">Instructions</div>
+        </div>
+        
+        <div class="tab-content active" id="input-tab">
+            <div class="card">
+                <h2><i class="fas fa-edit"></i> Input Database Schema</h2>
+                <p>Paste your database schema in JSON format below:</p>
+                <textarea id="schema-input" placeholder='{
+  "database": "MyDatabase",
+  "tables": [
+    {
+      "name": "users",
+      "columns": [
+        {"name": "id", "type": "INT", "primaryKey": true, "nullable": false},
+        {"name": "username", "type": "VARCHAR(50)", "nullable": false},
+        {"name": "email", "type": "VARCHAR(100)", "nullable": false},
+        {"name": "created_at", "type": "DATETIME", "nullable": false}
+      ]
+    },
+    {
+      "name": "orders",
+      "columns": [
+        {"name": "id", "type": "INT", "primaryKey": true, "nullable": false},
+        {"name": "user_id", "type": "INT", "foreignKey": {"table": "users", "column": "id"}},
+        {"name": "total", "type": "DECIMAL(10,2)", "nullable": false},
+        {"name": "order_date", "type": "DATETIME", "nullable": false}
+      ]
+    }
+  ]
+}'></textarea>
+                <div class="action-buttons">
+                    <button class="btn" id="load-example"><i class="fas fa-play-circle"></i> Load Example</button>
+                    <button class="btn btn-success" id="generate-dict"><i class="fas fa-cogs"></i> Generate Data Dictionary</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="dictionary-tab">
+            <div class="card">
+                <h2><i class="fas fa-book"></i> Data Dictionary</h2>
+                <div class="export-notice">
+                    <i class="fas fa-info-circle"></i> Export options will generate files with the current data dictionary content.
+                </div>
+                <div class="export-progress" id="export-progress">
+                    <i class="fas fa-spinner fa-spin"></i> Exporting... Please wait.
+                </div>
+                <div class="action-buttons">
+                    <button class="btn" id="export-html"><i class="fas fa-file-code"></i> Export as HTML</button>
+                    <button class="btn btn-success" id="export-pdf"><i class="fas fa-file-pdf"></i> Export as PDF</button>
+                </div>
+                <div id="dictionary-content">
+                    <!-- Data dictionary will be generated here -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="diagram-tab">
+            <div class="card">
+                <h2><i class="fas fa-project-diagram"></i> Table Relationship Diagram</h2>
+                <div class="export-notice">
+                    <i class="fas fa-info-circle"></i> Export options will generate files with the current relationship diagram.
+                </div>
+                <div class="export-progress" id="export-progress-diagram">
+                    <i class="fas fa-spinner fa-spin"></i> Exporting... Please wait.
+                </div>
+                <div class="action-buttons">
+                    <button class="btn" id="export-svg"><i class="fas fa-file-image"></i> Export as SVG</button>
+                    <button class="btn btn-success" id="export-pdf-diagram"><i class="fas fa-file-pdf"></i> Export as PDF</button>
+                    <button class="btn" id="arrange-tables"><i class="fas fa-th"></i> Arrange Tables</button>
+                </div>
+                <div class="diagram-container" id="diagram">
+                    <svg id="relationship-svg" width="100%" height="100%" style="position: absolute; top: 0; left: 0; pointer-events: none;">
+                        <defs>
+                            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                                <polygon points="0 0, 10 3.5, 0 7" fill="#3498db"/>
+                            </marker>
+                        </defs>
+                    </svg>
+                    <!-- Diagram will be generated here -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="instructions-tab">
+            <div class="card">
+                <h2><i class="fas fa-info-circle"></i> How to Use This Tool</h2>
+                
+                <div class="instructions">
+                    <h3>Generating Schema from Your Database</h3>
+                    <p>To use this tool with your own database, you need to extract the schema information in the required JSON format. Here are instructions for some common databases:</p>
+                    
+                    <h4>MySQL</h4>
+                    <p>You can use this SQL query to generate the schema information:</p>
+                    <div class="code-block">
+SELECT 
+    TABLE_NAME as 'table',
+    COLUMN_NAME as 'column',
+    DATA_TYPE as 'type',
+    IS_NULLABLE as 'nullable',
+    COLUMN_KEY as 'key'
+FROM 
+    INFORMATION_SCHEMA.COLUMNS 
+WHERE 
+    TABLE_SCHEMA = 'your_database_name'
+ORDER BY 
+    TABLE_NAME, ORDINAL_POSITION;
+                    </div>
+                    
+                    <h4>PostgreSQL</h4>
+                    <p>For PostgreSQL, use this query:</p>
+                    <div class="code-block">
+SELECT 
+    table_name as "table",
+    column_name as "column",
+    data_type as "type",
+    is_nullable as "nullable",
+    CASE WHEN position('nextval' in column_default) > 0 THEN 'auto_increment' ELSE '' END as "extra"
+FROM 
+    information_schema.columns 
+WHERE 
+    table_schema = 'public'
+ORDER BY 
+    table_name, ordinal_position;
+                    </div>
+                    
+                    <h4>SQL Server</h4>
+                    <p>For SQL Server, use this query:</p>
+                    <div class="code-block">
+SELECT 
+    t.name as 'table',
+    c.name as 'column',
+    ty.name as 'type',
+    c.is_nullable as 'nullable',
+    CASE WHEN ic.column_id IS NOT NULL THEN 'PK' ELSE '' END as 'key'
+FROM 
+    sys.tables t
+    INNER JOIN sys.columns c ON t.object_id = c.object_id
+    INNER JOIN sys.types ty ON c.user_type_id = ty.user_type_id
+    LEFT JOIN sys.indexes i ON t.object_id = i.object_id AND i.is_primary_key = 1
+    LEFT JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id AND c.column_id = ic.column_id
+ORDER BY 
+    t.name, c.column_id;
+                    </div>
+                    
+                    <h3>JSON Schema Format</h3>
+                    <p>Your database schema should be formatted as follows:</p>
+                    <div class="code-block">
+{
+  "database": "DatabaseName",
+  "tables": [
+    {
+      "name": "table_name",
+      "columns": [
+        {
+          "name": "column_name",
+          "type": "data_type",
+          "primaryKey": true/false,
+          "nullable": true/false,
+          "foreignKey": {
+            "table": "referenced_table",
+            "column": "referenced_column"
+          }
+        }
+      ]
+    }
+  ]
+}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Database Data Dictionary Tool &copy; 2023 | Created for relational database documentation</p>
+        </footer>
+    </div>
+
+    <script>
+        // Sample database schema
+        const sampleSchema = {
+            "database": "ECommerceDB",
+            "tables": [
+                {
+                    "name": "users",
+                    "columns": [
+                        {"name": "id", "type": "INT", "primaryKey": true, "nullable": false},
+                        {"name": "username", "type": "VARCHAR(50)", "nullable": false},
+                        {"name": "email", "type": "VARCHAR(100)", "nullable": false},
+                        {"name": "password_hash", "type": "VARCHAR(255)", "nullable": false},
+                        {"name": "first_name", "type": "VARCHAR(50)", "nullable": true},
+                        {"name": "last_name", "type": "VARCHAR(50)", "nullable": true},
+                        {"name": "created_at", "type": "DATETIME", "nullable": false},
+                        {"name": "updated_at", "type": "DATETIME", "nullable": true}
+                    ]
+                },
+                {
+                    "name": "products",
+                    "columns": [
+                        {"name": "id", "type": "INT", "primaryKey": true, "nullable": false},
+                        {"name": "name", "type": "VARCHAR(100)", "nullable": false},
+                        {"name": "description", "type": "TEXT", "nullable": true},
+                        {"name": "price", "type": "DECIMAL(10,2)", "nullable": false},
+                        {"name": "stock_quantity", "type": "INT", "nullable": false},
+                        {"name": "category_id", "type": "INT", "foreignKey": {"table": "categories", "column": "id"}},
+                        {"name": "created_at", "type": "DATETIME", "nullable": false}
+                    ]
+                },
+                {
+                    "name": "categories",
+                    "columns": [
+                        {"name": "id", "type": "INT", "primaryKey": true, "nullable": false},
+                        {"name": "name", "type": "VARCHAR(50)", "nullable": false},
+                        {"name": "description", "type": "TEXT", "nullable": true},
+                        {"name": "parent_id", "type": "INT", "foreignKey": {"table": "categories", "column": "id"}, "nullable": true}
+                    ]
+                },
+                {
+                    "name": "orders",
+                    "columns": [
+                        {"name": "id", "type": "INT", "primaryKey": true, "nullable": false},
+                        {"name": "user_id", "type": "INT", "foreignKey": {"table": "users", "column": "id"}},
+                        {"name": "order_date", "type": "DATETIME", "nullable": false},
+                        {"name": "total_amount", "type": "DECIMAL(10,2)", "nullable": false},
+                        {"name": "status", "type": "VARCHAR(20)", "nullable": false}
+                    ]
+                },
+                {
+                    "name": "order_items",
+                    "columns": [
+                        {"name": "id", "type": "INT", "primaryKey": true, "nullable": false},
+                        {"name": "order_id", "type": "INT", "foreignKey": {"table": "orders", "column": "id"}},
+                        {"name": "product_id", "type": "INT", "foreignKey": {"table": "products", "column": "id"}},
+                        {"name": "quantity", "type": "INT", "nullable": false},
+                        {"name": "unit_price", "type": "DECIMAL(10,2)", "nullable": false}
+                    ]
+                }
+            ]
+        };
+
+        // DOM elements
+        const schemaInput = document.getElementById('schema-input');
+        const loadExampleBtn = document.getElementById('load-example');
+        const generateDictBtn = document.getElementById('generate-dict');
+        const exportHtmlBtn = document.getElementById('export-html');
+        const exportPdfBtn = document.getElementById('export-pdf');
+        const exportSvgBtn = document.getElementById('export-svg');
+        const exportPdfDiagramBtn = document.getElementById('export-pdf-diagram');
+        const arrangeTablesBtn = document.getElementById('arrange-tables');
+        const dictionaryContent = document.getElementById('dictionary-content');
+        const diagramContainer = document.getElementById('diagram');
+        const relationshipSvg = document.getElementById('relationship-svg');
+        const exportProgress = document.getElementById('export-progress');
+        const exportProgressDiagram = document.getElementById('export-progress-diagram');
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        // Tab switching
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabId = tab.getAttribute('data-tab');
+                
+                // Update active tab
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                // Show active tab content
+                tabContents.forEach(content => {
+                    content.classList.remove('active');
+                    if (content.id === `${tabId}-tab`) {
+                        content.classList.add('active');
+                    }
+                });
+            });
+        });
+
+        // Load example schema
+        loadExampleBtn.addEventListener('click', () => {
+            schemaInput.value = JSON.stringify(sampleSchema, null, 2);
+        });
+
+        // Generate data dictionary
+        generateDictBtn.addEventListener('click', () => {
+            try {
+                const schema = JSON.parse(schemaInput.value);
+                generateDataDictionary(schema);
+                generateRelationshipDiagram(schema);
+                
+                // Switch to dictionary tab
+                tabs.forEach(t => t.classList.remove('active'));
+                document.querySelector('.tab[data-tab="dictionary"]').classList.add('active');
+                tabContents.forEach(content => {
+                    content.classList.remove('active');
+                    if (content.id === 'dictionary-tab') {
+                        content.classList.add('active');
+                    }
+                });
+            } catch (error) {
+                alert('Invalid JSON format. Please check your schema input.');
+                console.error(error);
+            }
+        });
+
+        // Arrange tables in a circular layout
+        arrangeTablesBtn.addEventListener('click', () => {
+            const schema = JSON.parse(schemaInput.value);
+            generateRelationshipDiagram(schema);
+        });
+
+        // Generate data dictionary content
+        function generateDataDictionary(schema) {
+            let html = `<h3>Database: ${schema.database}</h3>`;
+            
+            schema.tables.forEach(table => {
+                html += `
+                <div class="table-container">
+                    <h4>Table: ${table.name}</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column Name</th>
+                                <th>Data Type</th>
+                                <th>Nullable</th>
+                                <th>Primary Key</th>
+                                <th>Foreign Key</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                
+                table.columns.forEach(column => {
+                    const isPK = column.primaryKey ? 'Yes' : 'No';
+                    const isNullable = column.nullable ? 'Yes' : 'No';
+                    const fkInfo = column.foreignKey 
+                        ? `${column.foreignKey.table}.${column.foreignKey.column}` 
+                        : '-';
+                    
+                    html += `
+                    <tr>
+                        <td>${column.name}</td>
+                        <td>${column.type}</td>
+                        <td>${isNullable}</td>
+                        <td>${isPK}</td>
+                        <td>${fkInfo}</td>
+                    </tr>
+                    `;
+                });
+                
+                html += `
+                        </tbody>
+                    </table>
+                </div>
+                `;
+            });
+            
+            dictionaryContent.innerHTML = html;
+        }
+
+        // Generate relationship diagram
+        function generateRelationshipDiagram(schema) {
+            // Clear previous diagram
+            diagramContainer.querySelectorAll('.table-box').forEach(box => box.remove());
+            relationshipSvg.innerHTML = '<defs><marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#3498db"/></marker></defs>';
+            
+            // Create table elements
+            const tables = schema.tables;
+            const tableElements = [];
+            const relationships = [];
+            
+            // Calculate positions for tables in a circular layout
+            const centerX = diagramContainer.offsetWidth / 2;
+            const centerY = diagramContainer.offsetHeight / 2;
+            const radius = Math.min(centerX, centerY) * 0.7;
+            
+            tables.forEach((table, index) => {
+                const angle = (index / tables.length) * 2 * Math.PI;
+                const x = centerX + radius * Math.cos(angle) - 100;
+                const y = centerY + radius * Math.sin(angle) - 50;
+                
+                // Create table box
+                const tableBox = document.createElement('div');
+                tableBox.className = 'table-box';
+                tableBox.style.left = `${x}px`;
+                tableBox.style.top = `${y}px`;
+                tableBox.dataset.tableName = table.name;
+                
+                // Table header
+                const tableHeader = document.createElement('div');
+                tableHeader.className = 'table-header';
+                tableHeader.textContent = table.name;
+                tableBox.appendChild(tableHeader);
+                
+                // Table columns
+                const tableColumns = document.createElement('div');
+                tableColumns.className = 'table-columns';
+                
+                table.columns.forEach(column => {
+                    const columnRow = document.createElement('div');
+                    columnRow.className = 'column-row';
+                    
+                    const columnName = document.createElement('span');
+                    columnName.className = 'column-name';
+                    if (column.primaryKey) columnName.classList.add('pk');
+                    if (column.foreignKey) columnName.classList.add('fk');
+                    columnName.textContent = column.name;
+                    
+                    const columnType = document.createElement('span');
+                    columnType.className = 'column-type';
+                    columnType.textContent = ` ${column.type}`;
+                    
+                    columnRow.appendChild(columnName);
+                    columnRow.appendChild(columnType);
+                    tableColumns.appendChild(columnRow);
+                    
+                    // Record relationships for foreign keys
+                    if (column.foreignKey) {
+                        relationships.push({
+                            fromTable: table.name,
+                            fromColumn: column.name,
+                            toTable: column.foreignKey.table,
+                            toColumn: column.foreignKey.column
+                        });
+                    }
+                });
+                
+                tableBox.appendChild(tableColumns);
+                diagramContainer.appendChild(tableBox);
+                tableElements.push(tableBox);
+                
+                // Make tables draggable
+                makeDraggable(tableBox);
+            });
+            
+            // Draw relationship lines
+            drawRelationshipLines(relationships, tableElements);
+        }
+
+        // Make table boxes draggable
+        function makeDraggable(element) {
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            
+            element.onmousedown = dragMouseDown;
+            
+            function dragMouseDown(e) {
+                e = e || window.event;
+                e.preventDefault();
+                // Get the mouse cursor position at startup
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                document.onmouseup = closeDragElement;
+                // Call a function whenever the cursor moves
+                document.onmousemove = elementDrag;
+            }
+            
+            function elementDrag(e) {
+                e = e || window.event;
+                e.preventDefault();
+                // Calculate the new cursor position
+                pos1 = pos3 - e.clientX;
+                pos2 = pos4 - e.clientY;
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                // Set the element's new position
+                element.style.top = (element.offsetTop - pos2) + "px";
+                element.style.left = (element.offsetLeft - pos1) + "px";
+                
+                // Redraw relationship lines
+                const schema = JSON.parse(schemaInput.value);
+                const tableElements = Array.from(document.querySelectorAll('.table-box'));
+                const relationships = [];
+                
+                schema.tables.forEach(table => {
+                    table.columns.forEach(column => {
+                        if (column.foreignKey) {
+                            relationships.push({
+                                fromTable: table.name,
+                                fromColumn: column.name,
+                                toTable: column.foreignKey.table,
+                                toColumn: column.foreignKey.column
+                            });
+                        }
+                    });
+                });
+                
+                drawRelationshipLines(relationships, tableElements);
+            }
+            
+            function closeDragElement() {
+                // Stop moving when mouse button is released
+                document.onmouseup = null;
+                document.onmousemove = null;
+            }
+        }
+
+        // Draw relationship lines between tables
+        function drawRelationshipLines(relationships, tableElements) {
+            // Clear existing lines
+            relationshipSvg.querySelectorAll('path').forEach(path => path.remove());
+            
+            relationships.forEach(rel => {
+                const fromTable = document.querySelector(`.table-box[data-table-name="${rel.fromTable}"]`);
+                const toTable = document.querySelector(`.table-box[data-table-name="${rel.toTable}"]`);
+                
+                if (fromTable && toTable) {
+                    const fromRect = fromTable.getBoundingClientRect();
+                    const toRect = toTable.getBoundingClientRect();
+                    const containerRect = diagramContainer.getBoundingClientRect();
+                    
+                    // Calculate connection points (right side of from table, left side of to table)
+                    const fromX = fromRect.right - containerRect.left;
+                    const fromY = fromRect.top + fromRect.height / 2 - containerRect.top;
+                    const toX = toRect.left - containerRect.left;
+                    const toY = toRect.top + toRect.height / 2 - containerRect.top;
+                    
+                    // Create curved path for the relationship line
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    
+                    // Calculate control points for the curve
+                    const controlX1 = fromX + (toX - fromX) * 0.5;
+                    const controlY1 = fromY;
+                    const controlX2 = fromX + (toX - fromX) * 0.5;
+                    const controlY2 = toY;
+                    
+                    // Create the path data for a curved line
+                    const pathData = `M ${fromX} ${fromY} C ${controlX1} ${controlY1}, ${controlX2} ${controlY2}, ${toX} ${toY}`;
+                    
+                    path.setAttribute('d', pathData);
+                    path.setAttribute('class', 'line-path');
+                    path.setAttribute('marker-end', 'url(#arrowhead)');
+                    
+                    relationshipSvg.appendChild(path);
+                }
+            });
+        }
+
+        // Export as HTML
+        exportHtmlBtn.addEventListener('click', () => {
+            exportProgress.style.display = 'block';
+            
+            setTimeout(() => {
+                const schema = JSON.parse(schemaInput.value);
+                let htmlContent = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Dictionary - ${schema.database}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { color: #2c3e50; }
+        h3 { color: #3498db; margin-top: 30px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f2f2f2; }
+        tr:hover { background-color: #f9f9f9; }
+        .pk { color: #27ae60; font-weight: bold; }
+        .fk { color: #3498db; }
+    </style>
+</head>
+<body>
+    <h1>Data Dictionary - ${schema.database}</h1>
+    <p>Generated on ${new Date().toLocaleDateString()}</p>
+`;
+                
+                schema.tables.forEach(table => {
+                    htmlContent += `
+    <h3>Table: ${table.name}</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Column Name</th>
+                <th>Data Type</th>
+                <th>Nullable</th>
+                <th>Primary Key</th>
+                <th>Foreign Key</th>
+            </tr>
+        </thead>
+        <tbody>
+`;
+                    
+                    table.columns.forEach(column => {
+                        const isPK = column.primaryKey ? 'Yes' : 'No';
+                        const isNullable = column.nullable ? 'Yes' : 'No';
+                        const fkInfo = column.foreignKey 
+                            ? `${column.foreignKey.table}.${column.foreignKey.column}` 
+                            : '-';
+                        
+                        htmlContent += `
+            <tr>
+                <td>${column.name}</td>
+                <td>${column.type}</td>
+                <td>${isNullable}</td>
+                <td>${isPK}</td>
+                <td>${fkInfo}</td>
+            </tr>
+`;
+                    });
+                    
+                    htmlContent += `
+        </tbody>
+    </table>
+`;
+                });
+                
+                htmlContent += `
+</body>
+</html>`;
+                
+                // Create and download the HTML file
+                const blob = new Blob([htmlContent], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `data_dictionary_${schema.database}.html`;
+                document.body.appendChild(a);
+                a.click();
+                
+                // Clean up
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    exportProgress.style.display = 'none';
+                    alert('HTML file exported successfully!');
+                }, 1000);
+            }, 500);
+        });
+
+        // Export as PDF for Data Dictionary
+        exportPdfBtn.addEventListener('click', () => {
+            exportProgress.style.display = 'block';
+            
+            setTimeout(() => {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                const schema = JSON.parse(schemaInput.value);
+                
+                // Add title
+                doc.setFontSize(20);
+                doc.text(`Data Dictionary - ${schema.database}`, 20, 20);
+                doc.setFontSize(12);
+                doc.text(`Generated on ${new Date().toLocaleDateString()}`, 20, 30);
+                
+                let yPosition = 50;
+                
+                schema.tables.forEach((table, index) => {
+                    // Add table header
+                    doc.setFontSize(14);
+                    doc.text(`Table: ${table.name}`, 20, yPosition);
+                    yPosition += 10;
+                    
+                    // Add table columns
+                    doc.setFontSize(10);
+                    const headers = ['Column Name', 'Data Type', 'Nullable', 'Primary Key', 'Foreign Key'];
+                    
+                    // Add table headers
+                    doc.setFillColor(200, 200, 200);
+                    doc.rect(20, yPosition, 170, 10, 'F');
+                    doc.setTextColor(0, 0, 0);
+                    doc.text(headers[0], 22, yPosition + 7);
+                    doc.text(headers[1], 60, yPosition + 7);
+                    doc.text(headers[2], 100, yPosition + 7);
+                    doc.text(headers[3], 130, yPosition + 7);
+                    doc.text(headers[4], 150, yPosition + 7);
+                    
+                    yPosition += 10;
+                    
+                    // Add table rows
+                    table.columns.forEach(column => {
+                        if (yPosition > 270) {
+                            doc.addPage();
+                            yPosition = 20;
+                        }
+                        
+                        const isPK = column.primaryKey ? 'Yes' : 'No';
+                        const isNullable = column.nullable ? 'Yes' : 'No';
+                        const fkInfo = column.foreignKey 
+                            ? `${column.foreignKey.table}.${column.foreignKey.column}` 
+                            : '-';
+                        
+                        doc.text(column.name, 22, yPosition + 7);
+                        doc.text(column.type, 60, yPosition + 7);
+                        doc.text(isNullable, 100, yPosition + 7);
+                        doc.text(isPK, 130, yPosition + 7);
+                        doc.text(fkInfo, 150, yPosition + 7);
+                        
+                        yPosition += 10;
+                    });
+                    
+                    yPosition += 15; // Add space between tables
+                });
+                
+                // Save the PDF
+                doc.save(`data_dictionary_${schema.database}.pdf`);
+                
+                // Hide progress and show success message
+                setTimeout(() => {
+                    exportProgress.style.display = 'none';
+                    alert('PDF file exported successfully!');
+                }, 1000);
+            }, 500);
+        });
+
+        // Export as SVG for Relationship Diagram
+        exportSvgBtn.addEventListener('click', () => {
+            exportProgressDiagram.style.display = 'block';
+            
+            setTimeout(() => {
+                // Clone the SVG to avoid modifying the original
+                const svgClone = relationshipSvg.cloneNode(true);
+                
+                // Get table positions and add them to the SVG
+                const tables = document.querySelectorAll('.table-box');
+                tables.forEach(table => {
+                    const rect = table.getBoundingClientRect();
+                    const containerRect = diagramContainer.getBoundingClientRect();
+                    
+                    const x = rect.left - containerRect.left;
+                    const y = rect.top - containerRect.top;
+                    const width = rect.width;
+                    const height = rect.height;
+                    
+                    // Create group for table
+                    const tableGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                    tableGroup.setAttribute('transform', `translate(${x}, ${y})`);
+                    
+                    // Create table rectangle
+                    const tableRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    tableRect.setAttribute('width', width);
+                    tableRect.setAttribute('height', height);
+                    tableRect.setAttribute('fill', 'white');
+                    tableRect.setAttribute('stroke', '#ccc');
+                    tableRect.setAttribute('stroke-width', '1');
+                    tableGroup.appendChild(tableRect);
+                    
+                    // Create table header
+                    const headerRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    headerRect.setAttribute('width', width);
+                    headerRect.setAttribute('height', 30);
+                    headerRect.setAttribute('fill', '#2c3e50');
+                    tableGroup.appendChild(headerRect);
+                    
+                    const headerText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    headerText.setAttribute('x', width / 2);
+                    headerText.setAttribute('y', 20);
+                    headerText.setAttribute('text-anchor', 'middle');
+                    headerText.setAttribute('fill', 'white');
+                    headerText.setAttribute('font-weight', 'bold');
+                    headerText.textContent = table.dataset.tableName;
+                    tableGroup.appendChild(headerText);
+                    
+                    // Add table to SVG
+                    svgClone.appendChild(tableGroup);
+                });
+                
+                // Serialize SVG to string
+                const serializer = new XMLSerializer();
+                let svgString = serializer.serializeToString(svgClone);
+                
+                // Add XML declaration
+                svgString = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n' + svgString;
+                
+                // Create and download the SVG file
+                const blob = new Blob([svgString], { type: 'image/svg+xml' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `relationship_diagram_${JSON.parse(schemaInput.value).database}.svg`;
+                document.body.appendChild(a);
+                a.click();
+                
+                // Clean up
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    exportProgressDiagram.style.display = 'none';
+                    alert('SVG file exported successfully!');
+                }, 1000);
+            }, 500);
+        });
+
+        // Export as PDF for Relationship Diagram
+        exportPdfDiagramBtn.addEventListener('click', () => {
+            exportProgressDiagram.style.display = 'block';
+            
+            setTimeout(() => {
+                html2canvas(diagramContainer).then(canvas => {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF();
+                    const imgData = canvas.toDataURL('image/png');
+                    
+                    // Calculate dimensions to fit the image on the page
+                    const imgWidth = doc.internal.pageSize.getWidth();
+                    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                    
+                    doc.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+                    doc.save(`relationship_diagram_${JSON.parse(schemaInput.value).database}.pdf`);
+                    
+                    // Hide progress and show success message
+                    setTimeout(() => {
+                        exportProgressDiagram.style.display = 'none';
+                        alert('PDF file exported successfully!');
+                    }, 1000);
+                });
+            }, 500);
+        });
+
+        // Initialize with example schema
+        window.onload = () => {
+            schemaInput.value = JSON.stringify(sampleSchema, null, 2);
+        };
+    </script>
+</body>
+</html>
