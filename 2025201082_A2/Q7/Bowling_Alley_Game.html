@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bowling Alley Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(to bottom, #1a2a3a, #0d1b2a);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        #header {
+            padding: 15px;
+            background-color: rgba(0, 0, 0, 0.5);
+            text-align: center;
+            border-bottom: 2px solid #ff9800;
+            flex-shrink: 0;
+        }
+        
+        #main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        #left-panel, #right-panel {
+            width: 250px;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+        
+        #bowling-alley-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        
+        #bowling-alley {
+            flex: 1;
+            position: relative;
+        }
+        
+        .panel-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+        
+        h1, h2, h3 {
+            color: #ff9800;
+            margin-bottom: 10px;
+        }
+        
+        button {
+            background-color: #ff9800;
+            color: #000;
+            border: none;
+            padding: 10px 15px;
+            margin: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+            width: 100%;
+        }
+        
+        button:hover {
+            background-color: #ffb74d;
+        }
+        
+        button:disabled {
+            background-color: #666;
+            color: #999;
+            cursor: not-allowed;
+        }
+        
+        .score-display {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            margin: 10px 0;
+        }
+        
+        .frame {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            padding: 8px;
+            text-align: center;
+        }
+        
+        .frame-number {
+            font-weight: bold;
+            margin-bottom: 5px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 3px;
+        }
+        
+        .frame-score {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9em;
+        }
+        
+        .total-score {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 10px;
+            background-color: rgba(255, 152, 0, 0.2);
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        
+        .power-meter {
+            width: 100%;
+            height: 20px;
+            background-color: #333;
+            border-radius: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        
+        .power-fill {
+            height: 100%;
+            background: linear-gradient(to right, #4caf50, #ffeb3b, #f44336);
+            width: 0%;
+            transition: width 0.1s;
+        }
+        
+        .angle-control {
+            width: 100%;
+            margin: 15px 0;
+        }
+        
+        .angle-slider {
+            width: 100%;
+            margin: 10px 0;
+        }
+        
+        .angle-display {
+            text-align: center;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+        
+        .angle-visual {
+            width: 100%;
+            height: 40px;
+            position: relative;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        
+        .angle-line {
+            position: absolute;
+            width: 2px;
+            height: 100%;
+            background-color: #ff9800;
+            left: 50%;
+            transform-origin: bottom center;
+            transition: transform 0.2s;
+        }
+        
+        .game-info {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #ccc;
+        }
+        
+        .strike {
+            color: #4caf50;
+            font-weight: bold;
+        }
+        
+        .spare {
+            color: #2196f3;
+            font-weight: bold;
+        }
+        
+        #game-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            z-index: 100;
+            display: none;
+        }
+        
+        .controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .controls-group {
+            flex: 1;
+            min-width: 100%;
+            margin: 0 10px;
+        }
+        
+        .mobile-toggle {
+            display: none;
+            background-color: #ff9800;
+            color: #000;
+            border: none;
+            padding: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 5px;
+        }
+        
+        /* Responsive styles */
+        @media (max-width: 1024px) {
+            #left-panel, #right-panel {
+                width: 200px;
+            }
+            
+            .score-display {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            #main-content {
+                flex-direction: column;
+            }
+            
+            #left-panel, #right-panel {
+                width: 100%;
+                max-height: 0;
+                overflow: hidden;
+                padding: 0 15px;
+            }
+            
+            #left-panel.active, #right-panel.active {
+                max-height: 300px;
+                padding: 15px;
+            }
+            
+            .mobile-toggle {
+                display: block;
+            }
+            
+            .score-display {
+                grid-template-columns: repeat(5, 1fr);
+            }
+            
+            #bowling-alley-container {
+                order: -1;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .score-display {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .frame {
+                padding: 5px;
+            }
+            
+            .panel-section {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="header">
+            <h1>Bowling Alley Game</h1>
+        </div>
+        
+        <div id="main-content">
+            <button class="mobile-toggle" id="toggle-left">Show Left Controls</button>
+            
+            <div id="left-panel">
+                <div class="panel-section">
+                    <h2>Game Controls</h2>
+                    <div class="angle-control">
+                        <label for="angle-slider">Ball Direction:</label>
+                        <input type="range" id="angle-slider" class="angle-slider" min="-10" max="10" value="0" step="1">
+                        <div class="angle-display">
+                            Angle: <span id="angle-value">0°</span>
+                        </div>
+                        <div class="angle-visual">
+                            <div class="angle-line" id="angle-line"></div>
+                        </div>
+                    </div>
+                    <div class="power-meter">
+                        <div class="power-fill" id="power-fill"></div>
+                    </div>
+                    <div class="controls">
+                        <button id="power-btn">Hold for Power</button>
+                        <button id="throw-btn" disabled>Throw Ball</button>
+                        <button id="reset-btn">Reset Game</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="bowling-alley-container">
+                <div id="bowling-alley">
+                    <div id="game-message"></div>
+                </div>
+            </div>
+            
+            <button class="mobile-toggle" id="toggle-right">Show Right Panel</button>
+            
+            <div id="right-panel">
+                <div class="panel-section">
+                    <h2>Game Status</h2>
+                    <div class="game-info">
+                        <p>Current Frame: <span id="current-frame">1</span></p>
+                        <p>Current Throw: <span id="current-throw">1</span></p>
+                        <p>Pins Standing: <span id="pins-standing">10</span></p>
+                        <p>Total Score: <span id="total-score">0</span></p>
+                    </div>
+                </div>
+                
+                <div class="panel-section">
+                    <h2>Scorecard</h2>
+                    <div class="score-display" id="score-display">
+                        <!-- Score frames will be generated here -->
+                    </div>
+                </div>
+                
+                <div class="panel-section">
+                    <h2>Game Rules</h2>
+                    <ul>
+                        <li>10 frames per game</li>
+                        <li>2 throws per frame (except strikes)</li>
+                        <li>Strike: 10 points + next 2 throws</li>
+                        <li>Spare: 10 points + next 1 throw</li>
+                        <li>Extra throws in 10th frame for strikes/spares</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Game state
+        const gameState = {
+            currentFrame: 1,
+            currentThrow: 1,
+            pinsStanding: 10,
+            totalScore: 0,
+            frames: Array(10).fill().map(() => ({
+                firstThrow: 0,
+                secondThrow: 0,
+                thirdThrow: 0,
+                score: 0,
+                isStrike: false,
+                isSpare: false,
+                cumulativeScore: 0
+            })),
+            gameActive: false,
+            power: 0,
+            powerIncreasing: true,
+            angle: 0
+        };
+
+        // Three.js variables
+        let scene, camera, renderer;
+        let lane, pins = [], ball;
+        let pinPositions = [];
+        
+        // Initialize the game
+        function init() {
+            // Set up Three.js scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a2a3a);
+            
+            // Set up camera - adjusted for pins at top
+            camera = new THREE.PerspectiveCamera(60, getAspectRatio(), 0.1, 1000);
+            camera.position.set(0, 15, 25);
+            camera.lookAt(0, 0, 5);
+            
+            // Set up renderer
+            const container = document.getElementById('bowling-alley');
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            updateRendererSize();
+            container.appendChild(renderer.domElement);
+            
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 20, 10);
+            scene.add(directionalLight);
+            
+            // Create bowling alley
+            createBowlingAlley();
+            
+            // Create pins (positioned at top)
+            createPins();
+            
+            // Create ball (positioned at bottom)
+            createBall();
+            
+            // Add event listeners
+            setupEventListeners();
+            
+            // Initialize score display
+            updateScoreDisplay();
+            
+            // Update angle display
+            updateAngleDisplay();
+            
+            // Setup mobile toggles
+            setupMobileToggles();
+            
+            // Start animation loop
+            animate();
+            
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize);
+        }
+        
+        function getAspectRatio() {
+            const container = document.getElementById('bowling-alley');
+            return container.clientWidth / container.clientHeight;
+        }
+        
+        function updateRendererSize() {
+            const container = document.getElementById('bowling-alley');
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+        
+        function createBowlingAlley() {
+            // Lane
+            const laneGeometry = new THREE.BoxGeometry(10, 0.1, 40);
+            const laneMaterial = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
+            lane = new THREE.Mesh(laneGeometry, laneMaterial);
+            lane.position.y = -0.05;
+            scene.add(lane);
+            
+            // Gutters
+            const gutterGeometry = new THREE.BoxGeometry(1, 0.2, 40);
+            const gutterMaterial = new THREE.MeshLambertMaterial({ color: 0x333333 });
+            
+            const leftGutter = new THREE.Mesh(gutterGeometry, gutterMaterial);
+            leftGutter.position.set(-5.5, 0, 0);
+            scene.add(leftGutter);
+            
+            const rightGutter = new THREE.Mesh(gutterGeometry, gutterMaterial);
+            rightGutter.position.set(5.5, 0, 0);
+            scene.add(rightGutter);
+            
+            // Foul line
+            const foulLineGeometry = new THREE.BoxGeometry(10, 0.1, 0.2);
+            const foulLineMaterial = new THREE.MeshLambertMaterial({ color: 0xffffff });
+            const foulLine = new THREE.Mesh(foulLineGeometry, foulLineMaterial);
+            foulLine.position.set(0, 0.05, -15);
+            scene.add(foulLine);
+        }
+        
+        function createPins() {
+            // Create more realistic bowling pins
+            const pinGroup = new THREE.Group();
+            
+            // Pin geometry - more realistic shape
+            const pinBodyGeometry = new THREE.CylinderGeometry(0.15, 0.3, 1, 8);
+            const pinNeckGeometry = new THREE.CylinderGeometry(0.1, 0.15, 0.2, 8);
+            const pinHeadGeometry = new THREE.SphereGeometry(0.12, 8, 6);
+            
+            const pinMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0xffffff,
+                shininess: 100
+            });
+            
+            // Standard pin arrangement at the TOP of the lane
+            pinPositions = [
+                { x: 0, z: 15 },
+                { x: -0.8, z: 14.2 }, { x: 0.8, z: 14.2 },
+                { x: -1.6, z: 13.4 }, { x: 0, z: 13.4 }, { x: 1.6, z: 13.4 },
+                { x: -2.4, z: 12.6 }, { x: -0.8, z: 12.6 }, { x: 0.8, z: 12.6 }, { x: 2.4, z: 12.6 }
+            ];
+            
+            pins = [];
+            pinPositions.forEach((pos, index) => {
+                const pin = new THREE.Group();
+                
+                // Create pin parts
+                const body = new THREE.Mesh(pinBodyGeometry, pinMaterial);
+                body.position.y = 0.5;
+                
+                const neck = new THREE.Mesh(pinNeckGeometry, pinMaterial);
+                neck.position.y = 1.1;
+                
+                const head = new THREE.Mesh(pinHeadGeometry, pinMaterial);
+                head.position.y = 1.3;
+                
+                // Add parts to pin group
+                pin.add(body);
+                pin.add(neck);
+                pin.add(head);
+                
+                // Position the pin
+                pin.position.set(pos.x, 0, pos.z);
+                pin.userData.standing = true;
+                pin.userData.index = index;
+                
+                scene.add(pin);
+                pins.push(pin);
+            });
+        }
+        
+        function createBall() {
+            // Increased ball size to 0.9
+            const ballGeometry = new THREE.SphereGeometry(0.9, 32, 32);
+            const ballMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0xff0000,
+                shininess: 100
+            });
+            ball = new THREE.Mesh(ballGeometry, ballMaterial);
+            // Position ball at the BOTTOM of the screen
+            ball.position.set(0, 0.9, -18);
+            ball.userData.moving = false;
+            ball.userData.velocity = new THREE.Vector3(0, 0, 0);
+            scene.add(ball);
+        }
+        
+        function setupEventListeners() {
+            const powerBtn = document.getElementById('power-btn');
+            const throwBtn = document.getElementById('throw-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const angleSlider = document.getElementById('angle-slider');
+            
+            powerBtn.addEventListener('mousedown', startPowerIncrease);
+            powerBtn.addEventListener('mouseup', stopPowerIncrease);
+            powerBtn.addEventListener('touchstart', startPowerIncrease);
+            powerBtn.addEventListener('touchend', stopPowerIncrease);
+            
+            throwBtn.addEventListener('click', throwBall);
+            resetBtn.addEventListener('click', resetGame);
+            
+            angleSlider.addEventListener('input', updateAngle);
+        }
+        
+        function setupMobileToggles() {
+            const toggleLeft = document.getElementById('toggle-left');
+            const toggleRight = document.getElementById('toggle-right');
+            const leftPanel = document.getElementById('left-panel');
+            const rightPanel = document.getElementById('right-panel');
+            
+            toggleLeft.addEventListener('click', () => {
+                leftPanel.classList.toggle('active');
+                toggleLeft.textContent = leftPanel.classList.contains('active') ? 
+                    'Hide Left Controls' : 'Show Left Controls';
+            });
+            
+            toggleRight.addEventListener('click', () => {
+                rightPanel.classList.toggle('active');
+                toggleRight.textContent = rightPanel.classList.contains('active') ? 
+                    'Hide Right Panel' : 'Show Right Panel';
+            });
+        }
+        
+        function updateAngle() {
+            gameState.angle = parseInt(document.getElementById('angle-slider').value);
+            updateAngleDisplay();
+        }
+        
+        function updateAngleDisplay() {
+            document.getElementById('angle-value').textContent = `${gameState.angle}°`;
+            
+            // Update visual indicator
+            const angleLine = document.getElementById('angle-line');
+            angleLine.style.transform = `rotate(${gameState.angle}deg)`;
+        }
+        
+        function startPowerIncrease() {
+            if (!gameState.gameActive && gameState.currentThrow <= 2) {
+                gameState.gameActive = true;
+                gameState.powerIncreasing = true;
+                increasePower();
+            }
+        }
+        
+        function stopPowerIncrease() {
+            gameState.powerIncreasing = false;
+            document.getElementById('throw-btn').disabled = false;
+        }
+        
+        function increasePower() {
+            if (gameState.powerIncreasing) {
+                gameState.power += 0.5;
+                if (gameState.power > 100) gameState.power = 100;
+                
+                document.getElementById('power-fill').style.width = `${gameState.power}%`;
+                
+                setTimeout(increasePower, 20);
+            }
+        }
+        
+        function throwBall() {
+            document.getElementById('throw-btn').disabled = true;
+            
+            // Calculate ball direction based on angle
+            const angleInRadians = gameState.angle * (Math.PI / 180);
+            const power = gameState.power / 20; // Slightly increased power scaling
+            
+            // Ball moves from bottom to top (toward positive Z)
+            ball.userData.velocity.set(
+                Math.sin(angleInRadians) * power,
+                0,
+                Math.cos(angleInRadians) * power
+            );
+            ball.userData.moving = true;
+            
+            // Reset power for next throw
+            gameState.power = 0;
+            document.getElementById('power-fill').style.width = '0%';
+        }
+        
+        function updateBall() {
+            if (ball.userData.moving) {
+                ball.position.add(ball.userData.velocity);
+                
+                // Apply friction
+                ball.userData.velocity.multiplyScalar(0.99);
+                
+                // Check if ball reached the pins (positive Z values)
+                if (ball.position.z > 10) {
+                    checkCollisions();
+                }
+                
+                // Check if ball is out of bounds or stopped
+                if (ball.position.z > 20 || ball.userData.velocity.length() < 0.05) {
+                    ball.userData.moving = false;
+                    // Reset ball to starting position at bottom
+                    ball.position.set(0, 0.9, -18);
+                    ball.userData.velocity.set(0, 0, 0);
+                    
+                    // Update game state after ball stops
+                    setTimeout(updateGameState, 500);
+                }
+            }
+        }
+        
+        function checkCollisions() {
+            pins.forEach(pin => {
+                if (pin.userData.standing) {
+                    const distance = pin.position.distanceTo(ball.position);
+                    // Increased collision threshold for better detection
+                    if (distance < 1.5) {
+                        // Knock down the pin
+                        pin.userData.standing = false;
+                        
+                        // Add some physics for pin falling
+                        pin.rotation.x = Math.random() * 0.5;
+                        pin.rotation.z = Math.random() * 0.5;
+                        
+                        // Update standing pins count
+                        gameState.pinsStanding = pins.filter(p => p.userData.standing).length;
+                        document.getElementById('pins-standing').textContent = gameState.pinsStanding;
+                    }
+                }
+            });
+        }
+        
+        function updateGameState() {
+            const currentFrame = gameState.frames[gameState.currentFrame - 1];
+            const pinsKnocked = 10 - gameState.pinsStanding;
+            
+            if (gameState.currentThrow === 1) {
+                currentFrame.firstThrow = pinsKnocked;
+                
+                if (pinsKnocked === 10) { // Strike
+                    currentFrame.isStrike = true;
+                    showMessage("STRIKE!");
+                    
+                    // Move to next frame (except in 10th frame)
+                    if (gameState.currentFrame < 10) {
+                        gameState.currentFrame++;
+                        gameState.currentThrow = 1;
+                    } else {
+                        // 10th frame strike - get two extra throws
+                        gameState.currentThrow = 2;
+                    }
+                } else {
+                    gameState.currentThrow = 2;
+                }
+            } else if (gameState.currentThrow === 2) {
+                currentFrame.secondThrow = pinsKnocked - currentFrame.firstThrow;
+                
+                if (currentFrame.firstThrow + currentFrame.secondThrow === 10) { // Spare
+                    currentFrame.isSpare = true;
+                    showMessage("SPARE!");
+                }
+                
+                // Move to next frame (except in 10th frame with spare)
+                if (gameState.currentFrame < 10) {
+                    gameState.currentFrame++;
+                    gameState.currentThrow = 1;
+                } else if (currentFrame.isSpare) {
+                    // 10th frame spare - get one extra throw
+                    gameState.currentThrow = 3;
+                } else {
+                    // Game over for regular 10th frame
+                    endGame();
+                    return;
+                }
+            } else if (gameState.currentThrow === 3) {
+                // 10th frame extra throw
+                currentFrame.thirdThrow = pinsKnocked - (currentFrame.firstThrow + currentFrame.secondThrow);
+                endGame();
+                return;
+            }
+            
+            // Reset pins for next throw
+            resetPins();
+            
+            // Update UI
+            document.getElementById('current-frame').textContent = gameState.currentFrame;
+            document.getElementById('current-throw').textContent = gameState.currentThrow;
+            document.getElementById('pins-standing').textContent = gameState.pinsStanding;
+            
+            // Calculate scores
+            calculateScores();
+            updateScoreDisplay();
+            
+            // Re-enable power button for next throw
+            gameState.gameActive = false;
+        }
+        
+        function resetPins() {
+            pins.forEach((pin, index) => {
+                pin.userData.standing = true;
+                pin.position.set(pinPositions[index].x, 0, pinPositions[index].z);
+                pin.rotation.set(0, 0, 0);
+            });
+            gameState.pinsStanding = 10;
+            document.getElementById('pins-standing').textContent = gameState.pinsStanding;
+        }
+        
+        function calculateScores() {
+            let cumulativeScore = 0;
+            
+            for (let i = 0; i < gameState.currentFrame; i++) {
+                const frame = gameState.frames[i];
+                let frameScore = frame.firstThrow + frame.secondThrow + frame.thirdThrow;
+                
+                // Handle strikes and spares
+                if (frame.isStrike) {
+                    // Add next two throws
+                    if (i < 9) {
+                        const nextFrame = gameState.frames[i + 1];
+                        frameScore += nextFrame.firstThrow;
+                        
+                        if (nextFrame.isStrike && i < 8) {
+                            frameScore += gameState.frames[i + 2].firstThrow;
+                        } else {
+                            frameScore += nextFrame.secondThrow;
+                        }
+                    } else if (i === 9) {
+                        // 10th frame strike - add the two extra throws
+                        frameScore += frame.secondThrow + frame.thirdThrow;
+                    }
+                } else if (frame.isSpare) {
+                    // Add next throw
+                    if (i < 9) {
+                        frameScore += gameState.frames[i + 1].firstThrow;
+                    } else if (i === 9) {
+                        // 10th frame spare - add the extra throw
+                        frameScore += frame.thirdThrow;
+                    }
+                }
+                
+                frame.score = frameScore;
+                cumulativeScore += frameScore;
+                frame.cumulativeScore = cumulativeScore;
+            }
+            
+            gameState.totalScore = cumulativeScore;
+            document.getElementById('total-score').textContent = gameState.totalScore;
+        }
+        
+        function updateScoreDisplay() {
+            const scoreDisplay = document.getElementById('score-display');
+            scoreDisplay.innerHTML = '';
+            
+            for (let i = 0; i < 10; i++) {
+                const frame = gameState.frames[i];
+                const frameElement = document.createElement('div');
+                frameElement.className = 'frame';
+                
+                let throwsHTML = '';
+                if (frame.isStrike) {
+                    throwsHTML = `<div class="strike">X</div><div></div>`;
+                } else if (frame.isSpare) {
+                    throwsHTML = `<div>${frame.firstThrow}</div><div class="spare">/</div>`;
+                } else {
+                    throwsHTML = `<div>${frame.firstThrow}</div><div>${frame.secondThrow}</div>`;
+                }
+                
+                // For 10th frame, show third throw if applicable
+                if (i === 9 && (frame.thirdThrow > 0 || frame.isStrike || frame.isSpare)) {
+                    throwsHTML += `<div>${frame.thirdThrow}</div>`;
+                }
+                
+                frameElement.innerHTML = `
+                    <div class="frame-number">${i + 1}</div>
+                    <div class="frame-score">${throwsHTML}</div>
+                    <div>${frame.cumulativeScore || ''}</div>
+                `;
+                
+                scoreDisplay.appendChild(frameElement);
+            }
+        }
+        
+        function showMessage(message) {
+            const messageElement = document.getElementById('game-message');
+            messageElement.textContent = message;
+            messageElement.style.display = 'block';
+            
+            setTimeout(() => {
+                messageElement.style.display = 'none';
+            }, 2000);
+        }
+        
+        function endGame() {
+            showMessage(`Game Over! Final Score: ${gameState.totalScore}`);
+            gameState.gameActive = false;
+            document.getElementById('power-btn').disabled = true;
+            document.getElementById('throw-btn').disabled = true;
+        }
+        
+        function resetGame() {
+            // Reset game state
+            gameState.currentFrame = 1;
+            gameState.currentThrow = 1;
+            gameState.pinsStanding = 10;
+            gameState.totalScore = 0;
+            gameState.frames = Array(10).fill().map(() => ({
+                firstThrow: 0,
+                secondThrow: 0,
+                thirdThrow: 0,
+                score: 0,
+                isStrike: false,
+                isSpare: false,
+                cumulativeScore: 0
+            }));
+            gameState.gameActive = false;
+            gameState.power = 0;
+            gameState.angle = 0;
+            
+            // Reset UI
+            document.getElementById('current-frame').textContent = gameState.currentFrame;
+            document.getElementById('current-throw').textContent = gameState.currentThrow;
+            document.getElementById('pins-standing').textContent = gameState.pinsStanding;
+            document.getElementById('power-fill').style.width = '0%';
+            document.getElementById('angle-slider').value = 0;
+            document.getElementById('power-btn').disabled = false;
+            document.getElementById('throw-btn').disabled = true;
+            
+            // Reset pins and ball
+            resetPins();
+            ball.position.set(0, 0.9, -18);
+            ball.userData.moving = false;
+            ball.userData.velocity.set(0, 0, 0);
+            
+            // Update score display
+            updateScoreDisplay();
+            updateAngleDisplay();
+        }
+        
+        function onWindowResize() {
+            const container = document.getElementById('bowling-alley');
+            camera.aspect = getAspectRatio();
+            camera.updateProjectionMatrix();
+            updateRendererSize();
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            updateBall();
+            renderer.render(scene, camera);
+        }
+        
+        // Initialize the game when the page loads
+        window.onload = init;
+    </script>
+</body>
+</html>
